@@ -2,40 +2,156 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#142d28">
-  <title>Project Template · Static Starter</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#171c1c">
+  <meta name="description" content="A ROOM CONTAINS INFINITY — a small-worlds exploration game about changing scale, finding curiosities, and looking home.">
+  <title>A ROOM CONTAINS INFINITY — Field Edition</title>
   <link rel="stylesheet" href="./styles.css">
   <script src="./app.js" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#content">Skip to content</a>
-  <main id="content" tabindex="-1">
-    <header class="hero">
-      <div class="container">
-        <p class="eyebrow">Static starter preview</p>
-        <h1>&lt;PROJECT_NAME&gt;</h1>
-        <p class="purpose">&lt;PROJECT_PURPOSE&gt;</p>
-        <a class="setup-link" href="#setup">Go to setup checklist <span aria-hidden="true">↓</span></a>
+  <a class="skip-link" href="#scale-controls">Skip to exploration controls</a>
+  <main id="game" class="game-shell" aria-label="A Room Contains Infinity exploration game">
+    <canvas id="world" role="img" aria-label="An illustrated, animated view of the world at the current scale">
+      Your browser does not support the canvas needed to explore this room.
+    </canvas>
+    <div class="scene-wash" aria-hidden="true"></div>
+    <div class="film-grain" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <a class="wordmark" href="#scale-controls" aria-label="A Room Contains Infinity, return to the scale controls">
+        <span class="wordmark-seal" aria-hidden="true">
+          <svg viewBox="0 0 44 44" fill="none">
+            <circle cx="22" cy="22" r="18.2" stroke="currentColor" stroke-width=".8" opacity=".55"/>
+            <path d="M22 5.8 37 14.4v15.2L22 38.2 7 29.6V14.4L22 5.8Z" stroke="currentColor" stroke-width=".8"/>
+            <path d="M22 12.3 30.4 17v9.8L22 31.7 13.6 27v-9.8L22 12.3Z" stroke="currentColor" stroke-width=".8"/>
+            <circle cx="22" cy="22" r="2.1" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="wordmark-copy">
+          <strong>A ROOM CONTAINS</strong>
+          <span>INFINITY <i aria-hidden="true">·</i> FIELD EDITION</span>
+        </span>
+      </a>
+
+      <div class="topbar-right">
+        <div class="field-index" aria-live="polite">
+          <span class="field-index-dot" aria-hidden="true"></span>
+          <span id="field-index-label">FIELD NOTES <b>01 / 06</b></span>
+        </div>
+        <nav class="top-actions" aria-label="Field tools">
+          <button class="tool-button sound-button" id="sound-toggle" type="button" aria-pressed="true" aria-label="Turn the ambient soundscape off" title="Toggle ambient sound">
+            <svg class="sound-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l4 3V7l-4 3H4Z"/><path d="M15 9.2a4 4 0 0 1 0 5.6M17.8 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>
+            <span class="tool-label">SOUND</span>
+            <span class="sound-state" id="sound-state">ON</span>
+          </button>
+          <button class="tool-button camera-button" id="camera-button" type="button" aria-label="Take a field photograph" title="Take a field photograph · P">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.2h3l1.4-2h7.2l1.4 2h3v10.3H4V8.2Z"/><circle cx="12" cy="13.3" r="3.3"/><path d="M18 10.4h.1"/></svg>
+            <span class="tool-label">PHOTO</span>
+          </button>
+          <button class="tool-button archive-button" id="archive-button" type="button" aria-label="Open the field exhibition" aria-haspopup="dialog" aria-controls="archive-dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v12H4zM3 4h18v3H3zM8 11h8M8 14h5"/></svg>
+            <span class="tool-label">EXHIBITION</span>
+            <span class="archive-count" id="archive-count">0</span>
+          </button>
+          <button class="return-button" id="return-button" type="button" aria-label="Return to the original study" title="Return to the original study">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5M6.8 10v9h10.4v-9M10 19v-5h4v5"/></svg>
+            <span>RETURN TO STUDY</span>
+          </button>
+        </nav>
       </div>
     </header>
-    <section id="setup" aria-labelledby="setup-title">
-      <div class="container">
-        <h2 id="setup-title">Set up your project</h2>
-        <ol class="checklist" role="list">
-          <li>
-            <label><input type="checkbox"> <span><strong>Add your project details</strong><span>Replace the example name and purpose, then set the page title and theme color.</span></span></label>
-          </li>
-          <li>
-            <label><input type="checkbox"> <span><strong>Preview and validate</strong><span>Check the page at narrow and wide widths, then run the Python validation suite.</span></span></label>
-          </li>
-          <li>
-            <label><input type="checkbox"> <span><strong>Publish and verify</strong><span>Select GitHub Actions in Settings → Pages, then open the deployment URL.</span></span></label>
-          </li>
-        </ol>
-        <p class="progress" aria-live="polite"></p>
+
+    <section class="scene-intro" aria-live="polite" aria-atomic="true">
+      <div class="scene-kicker">
+        <span class="kicker-rule" aria-hidden="true"></span>
+        <span id="scene-category">HUMAN SCALE</span>
+        <span class="kicker-index" id="scene-index">01 — 06</span>
+      </div>
+      <h1 id="scene-title">The study</h1>
+      <p id="scene-description">Afternoon light, a half-open notebook, and a house waiting inside the house.</p>
+      <div class="scene-caption"><span class="caption-glyph" aria-hidden="true">✳</span><span id="scene-caption">Start anywhere. The room will keep its place.</span></div>
+    </section>
+
+    <button class="look-up-button" id="look-up-button" type="button" hidden>
+      <span class="look-up-arrow" aria-hidden="true">↑</span>
+      <span><small>SIGNATURE MOMENT</small><strong>LOOK UP · FIND THE ROOM</strong></span>
+      <span class="look-up-key" aria-hidden="true">U</span>
+    </button>
+
+    <button class="discovery-button" id="discovery-button" type="button" aria-label="Collect the field curiosity in this scale">
+      <span class="discovery-star" aria-hidden="true">✦</span>
+      <span class="discovery-copy"><small>FIELD CURIOSITY</small><strong id="discovery-name">Maker’s thimble</strong></span>
+      <span class="discovery-cta" id="discovery-cta">COLLECT <span aria-hidden="true">↗</span></span>
+    </button>
+
+    <div class="explorer-hint" aria-hidden="true">
+        <span class="hint-desktop"><span><kbd>DRAG</kbd> look around</span><i>·</i><span><kbd>SCROLL</kbd> change scale</span><i>·</i><span><kbd>E</kbd> collect</span><i>·</i><span><kbd>P</kbd> photograph</span></span>
+        <span class="hint-touch">Drag to look <i>·</i> Tap a curiosity <i>·</i> Choose a scale below</span>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="photo-flash" id="photo-flash" aria-hidden="true"></div>
+    <div class="transition-caption" id="transition-caption" aria-hidden="true"></div>
+
+    <section class="scale-dock" id="scale-controls" aria-label="Scale navigation" tabindex="-1">
+      <div class="scale-dock-heading">
+        <div class="scale-heading-label">
+          <span class="dock-eyebrow">YOUR SCALE</span>
+          <strong id="scale-readout">THE STUDY <span>·</span> 1 : 1</strong>
+        </div>
+        <span class="scale-current" id="scale-current">01 <i>/</i> 06</span>
+      </div>
+      <div class="scale-control-row">
+        <button class="scale-step larger-step" id="larger-button" type="button" aria-label="Grow larger by one world">
+          <span class="step-symbol" aria-hidden="true">↑</span><span class="step-label">LARGER</span>
+        </button>
+        <div class="scale-track-wrap">
+          <div class="scale-rail" aria-hidden="true"><span class="scale-rail-fill" id="scale-rail-fill"></span></div>
+          <div class="scale-stops" id="scale-stops" role="group" aria-label="Choose an authored scale">
+            <button class="scale-stop is-active" type="button" data-level="0" aria-label="Scale 1: The study, human scale" aria-current="step"><span class="stop-dot"></span><span class="stop-label">STUDY</span></button>
+            <button class="scale-stop" type="button" data-level="1" aria-label="Scale 2: The miniature model"><span class="stop-dot"></span><span class="stop-label">MODEL</span></button>
+            <button class="scale-stop" type="button" data-level="2" aria-label="Scale 3: The carpet landscape"><span class="stop-dot"></span><span class="stop-label">CARPET</span></button>
+            <button class="scale-stop" type="button" data-level="3" aria-label="Scale 4: The pocket watch"><span class="stop-dot"></span><span class="stop-label">WATCH</span></button>
+            <button class="scale-stop" type="button" data-level="4" aria-label="Scale 5: The glass ornament"><span class="stop-dot"></span><span class="stop-label">CRYSTAL</span></button>
+            <button class="scale-stop" type="button" data-level="5" aria-label="Scale 6: The pigment universe"><span class="stop-dot"></span><span class="stop-label">PIGMENT</span></button>
+          </div>
+          <input class="scale-range" id="scale-range" type="range" min="0" max="5" step="0.01" value="0" aria-label="Continuously change physical scale from the study to the pigment universe" aria-valuetext="The study, human scale, 1 to 1">
+        </div>
+        <button class="scale-step smaller-step" id="smaller-button" type="button" aria-label="Become smaller by one world">
+          <span class="step-symbol" aria-hidden="true">↓</span><span class="step-label">SMALLER</span>
+        </button>
+      </div>
+      <div class="scale-dock-footer">
+        <span id="scale-instruction">The model is the doorway. Follow the small light.</span>
+        <span class="scale-measure"><span class="measure-dot" aria-hidden="true"></span><span id="scale-measure">HUMAN SCALE · 1 : 1</span></span>
       </div>
     </section>
+
+    <dialog class="archive-dialog" id="archive-dialog" aria-labelledby="archive-title">
+      <div class="archive-frame">
+        <div class="archive-header">
+          <div>
+            <p class="modal-kicker">THE STUDY · FIELD EXHIBITION</p>
+            <h2 id="archive-title">A cabinet of small worlds</h2>
+            <p class="archive-intro">Every curiosity you carry home finds a shelf in the original room.</p>
+          </div>
+          <button class="modal-close" id="close-archive" type="button" aria-label="Close exhibition">×</button>
+        </div>
+        <div class="archive-summary">
+          <span class="archive-summary-mark" aria-hidden="true">✳</span>
+          <span><strong id="archive-summary-count">0 curiosities collected</strong><small id="archive-storage-status">SAVE STATUS APPEARS AFTER YOUR FIRST FIND</small></span>
+          <span class="archive-summary-rule" aria-hidden="true"></span>
+        </div>
+        <div class="curiosity-grid" id="curiosity-grid"></div>
+        <section class="journal-section" aria-labelledby="journal-title">
+          <div class="journal-heading"><div><p class="modal-kicker">THE FIELD JOURNAL</p><h3 id="journal-title">Photographs</h3></div><span id="photo-count">0 / 8</span></div>
+          <div class="photo-grid" id="photo-grid"></div>
+          <p class="empty-journal" id="empty-journal">No photographs yet. The little camera keeps what you find.</p>
+        </section>
+        <footer class="archive-footer"><span>Six worlds · one room · a growing collection</span><button id="return-from-archive" type="button">BACK TO EXPLORING <span aria-hidden="true">↗</span></button></footer>
+      </div>
+    </dialog>
   </main>
 </body>
 </html>

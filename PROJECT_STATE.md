@@ -1,34 +1,25 @@
 # Project state
 
-This record ships with [westkitty/Project-Template](https://github.com/westkitty/Project-Template). Use it to resume work. Replace the angle-bracket placeholders for a repository created from the template.
+- **Project:** A ROOM CONTAINS INFINITY — Field Edition
+- **Status:** Active implementation; static browser game is ready for preview
+- **Date:** 2026-12-09
+- **Repository:** `westkitty/Infinite_Room`
+- **Branch:** `arena/593af4a4-infinite-room`
 
-| Item | Value |
-| --- | --- |
-| Project | `<PROJECT_NAME>` |
-| Summary | `<PROJECT_PURPOSE>` |
-| Repository | `<REPOSITORY_URL>` |
-| Owner | `<OWNER>` |
-| Status | Template starter. Project-specific work begins after setup. |
-| Branch | Repository's configured default branch |
-| Live URL | `<LIVE_URL>` |
-| Last updated | `<YYYY-MM-DD>` |
+## Current build
 
-## Current checklist
+The template page has been replaced with a dependency-free, full-viewport exploration game. Six authored Canvas scenes are connected by continuous scale interpolation around matched anchors. The player can enter any world immediately and return to the original Victorian study without solving or unlocking anything. The microscopic scene includes a bounded six-layer upward composition revealing the original room.
 
-- [ ] Set project identity, maintainer, and private security reporting route.
-- [ ] Validate the customized starter and record the result.
-- [ ] If publishing, select **GitHub Actions** under **Settings → Pages**, deploy, and verify the live URL.
-- [ ] If using a board, link it to this repository and record its URL.
+Implemented systems include drag/pan camera motion; wheel, live-scrub range, step buttons, and anchor-click traversal; synthesized environment-specific Web Audio; six ambient worlds and curiosities; local-storage persistence; the study's physical curiosity cabinet; an eight-photo field journal; an exhibition dialog; and responsive keyboard/pointer controls. Finishing work includes cached material-grain tiles, scene-specific atmospheric light and UI accents, depth-aware ambient-mote parallax, a scene-tinted transition lens, slow crystal-reflection drift, bounded collection bursts, alpha-correct scale crossfades, device-aware Canvas resolution, lower-detail effect tiers for constrained viewports, and render-loop suspension while the page is hidden. The centered scale anchor now gains a restrained pointer-hover ring/cursor cue; the exhibition reuses authored relic-style vector marks and reveals each collected object's existing field description. Storage-write failures now produce session-only feedback rather than a false save confirmation; the exhibition’s storage-status line follows the actual outcome. Mobile toolbar targets and live scale-range announcements were enlarged and clarified; compact scale labels and archive notes now retain stronger contrast and larger minimum type.
 
-## Completed in the template
+## Validation recorded
 
-- Static web starter, local preview instructions, and automated checks.
-- Issue and pull request templates, release checklist, and documentation for deploying and tracking work.
+- `node --check app.js`, `node --check tests/runtime_smoke.js`, `node tests/runtime_smoke.js`, `python3 -m unittest discover -s tests -v` (14 tests; 13 passed and optional YAML parser test skipped), and `git diff --check` — passed.
+- The in-repository dependency-free DOM/Canvas-shim smoke exercised anchor hover/click, all six stops, LOOK UP, collection and archive content, photo capture, failed storage-write messaging, return-to-study, and visibility lifecycle.
+- A temporary Canvas-backed DOM smoke test traversed all six stops, checked live range scrubbing between the carpet and watch scales, captured landscape and portrait photographs, opened the exhibition, resized the viewport, and returned to the study without JavaScript errors.
+- Temporary Canvas 2D raster validation rendered and visually reviewed all six authored scenes; the latest batch ranged 2–22 ms per still frame at full detail and 4–10 ms on the lower-detail path. The first study frame varied between runs. These are sandbox still-frame checks, not browser frame-rate benchmarks.
+- Full manual browser/layout and deployment checks should still be recorded in [EVIDENCE.md](EVIDENCE.md) when available.
 
-## Known limitations
+## Resume here
 
-Pages source selection is a repository setting outside the repository source files. Project boards and deployment protection rules are also managed in GitHub. Check those settings for each new repository.
-
-## Resume
-
-Confirm the repository and default branch, read this checklist and the latest [evidence](EVIDENCE.md), then run local validation. Pick the next unchecked item and record its outcome here and in the [feature matrix](FEATURE_MATRIX.md).
+Run a local preview with the README command, traverse each of the six authored stops, check photography and collection persistence, use **LOOK UP** in the pigment world, and verify **RETURN TO STUDY** from the final scale. The static GitHub Pages workflow remains suitable for publishing the project.

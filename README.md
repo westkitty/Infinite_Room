@@ -1,54 +1,64 @@
-# Project Template
+# A ROOM CONTAINS INFINITY
 
-A framework-neutral starting point for a GitHub project. It pairs an editable static site with issue forms, pull request and release checklists, test automation, and a record of what has been verified.
+**A seamless, recursive-scale exploration game in one sunlit Victorian study.** Follow the miniature house into a miniature neighborhood, descend through a landscape of carpet fibres, cross a clockwork civilization, enter a glass ornament, and find a living universe inside a grain of pigment.
 
-## Create a repository
+No puzzles, keys, or locked rooms: scale is available from the first moment. Six authored environments are connected by matched visual anchors and continuous, animated camera-scale transitions. The final world contains a bounded, six-layer view back up to the original study.
 
-1. On the [template repository](https://github.com/westkitty/Project-Template), choose **Use this template → Create a new repository**. Set your project name and visibility, then clone the new repository.
-2. Customize the starter using the checklist below.
-3. Preview locally and run validation before publishing.
+## Run it
 
-### Customize
-
-- [ ] Replace `<PROJECT_NAME>` and `<PROJECT_PURPOSE>` in the starter HTML (written there as HTML entities). Set its title, theme color, and appropriate next steps.
-- [ ] Rewrite this README for your project. Set the repository URL, owner, status, and date in [PROJECT_STATE.md](PROJECT_STATE.md).
-- [ ] Set `<SECURITY_CONTACT>` to a private reporting route and define supported versions in [SECURITY.md](SECURITY.md).
-- [ ] Review the MIT license, templates, and any tests that need to change with your project. Update the issue chooser’s documentation link if you want it to point to your repository. Keep the existing copyright and license notice with substantial portions of this template.
-- [ ] If you publish a site, set the Pages source, verify the deployment, and record its live URL and evidence.
-- [ ] If you track work in GitHub Projects, link a board using the setup guide.
-
-## Preview and validate
-
-From the repository root with Python 3 installed:
+The game is a dependency-free static site: HTML, CSS, Canvas 2D, Web Audio, and browser storage. From the repository root:
 
 ```sh
-python3 -m http.server --bind 127.0.0.1 8000
+python3 -m http.server --bind 0.0.0.0 8000
 ```
 
-Open <http://127.0.0.1:8000/>. Edit `index.html`, `styles.css`, or `app.js` and reload. The starter has no build step or external runtime dependency.
+Open <http://localhost:8000/>. There is no build step, package installation, network asset, or account requirement. Ambient audio is synthesized locally and starts after the first user gesture, as required by browser audio policies.
+
+## Explore
+
+| Input | Action |
+| --- | --- |
+| **Scroll** | Change scale continuously, moving through the six authored worlds |
+| **Scale rail** | Scrub between worlds or select any of the six stops directly |
+| **LARGER ↑ / SMALLER ↓** | Move one scale at a time |
+| **Bright center anchor** | Click or tap to follow the next world inward; mouse/pen hover reveals a focus ring and zoom cursor |
+| **Drag the scene** | Look around; **W A S D** also pans the view |
+| **E** or the gold field-curiosity tag | Collect the current world’s curiosity without a puzzle |
+| **P** or the camera button | Photograph the current view into the field journal |
+| **U** in the pigment universe | Look up through the nested scales and recognize the study |
+| **RETURN TO STUDY** | Traverse back to the original room from anywhere |
+| **SOUND** | Toggle the environment-specific generated soundscape |
+| **EXHIBITION** | Open the persistent collection and field-photo journal |
+
+Collected curiosities persist in local storage and appear as hand-drawn relics in the miniature cabinet inside the original study. The exhibition uses a matching set of authored vector marks; each discovered card reveals the object's existing field description. The journal keeps up to eight photographs on this device. If browser storage is unavailable, the current session still works, the toast explains that the find or photo is session-only, and the exhibition status switches to match. All six curiosities remain visible in the exhibition; nothing is gated.
+
+## The six scales
+
+1. **The study** — carved walnut, afternoon window light, books, dust motes, and a miniature study nested inside the miniature house.
+2. **The model village** — a lived-in architectural miniature, with cobbled lanes, warm windows, a turning clock tower, and tiny residents.
+3. **A country of thread** — carpet pile made into a wool-and-velvet landscape, with swaying fibres, dew, and a buried brass watch.
+4. **The watch within** — a rotating pocket-watch mechanism and its tiny brass civilization, built around a blue jeweled pivot.
+5. **The glass orchard** — a refracted crystal valley inside a glass ornament, visited by luminous prism moths.
+6. **A universe in dust** — a bounded, animated microscopic cosmos inside a pigment grain; look upward to see six nested scale anchors returning to the study.
+
+Each world has its own palette, inhabitants, ambient motion, synthesized sound bed, and discoverable curiosity. The environments are authored scenes rather than unbounded procedural geometry. The Canvas renderer adds reusable material-grain tiles, scene-specific atmospheric light and transition tint, depth-aware mote parallax, and slowly shifting crystal reflections. It scales its backing resolution to a device-pixel budget, reduces decorative detail on low-power/mobile viewports, pauses its render loop while the page is hidden, and honors reduced-motion preferences without gating traversal. Scale labels, archive notes, and compact UI microcopy keep stronger contrast and readable sizes on narrow and short screens.
+
+## Validation
 
 ```sh
+node --check app.js
+node --check tests/runtime_smoke.js
+node tests/runtime_smoke.js
 python3 -m unittest discover -s tests -v
 ```
 
-Tests use the Python standard library. If Ruby with its bundled Psych YAML parser is present, the suite also parses the workflow and issue-template YAML. Otherwise it reports that syntax check as skipped. The validation workflow runs on pushes and pull requests.
+`tests/runtime_smoke.js` executes the shipped game code with a dependency-free DOM/Canvas shim and checks anchor hover/click, all six stops, the upward view, collection and exhibition content, photography, save-status accuracy after storage failures, return-to-study, and visibility lifecycle. It tests production event paths but does not replace a real-browser rendering review. The manual browser check is still to verify each stop, its anchor transition, the curiosity/archive, photographs, the upward signature moment, and **RETURN TO STUDY**. Saved discoveries and photographs intentionally belong to the current browser profile.
 
-## Publish to GitHub Pages
+## Project notes
 
-In the new repository, go to **Settings → Pages → Build and deployment → Source** and select **GitHub Actions**. Pages settings are repository-level configuration. A repository created from this template needs its own source selection even though it inherits the workflow.
+- [Feature matrix](FEATURE_MATRIX.md) records what is implemented and validated.
+- [Evidence](EVIDENCE.md) records repeatable local checks.
+- [Project state](PROJECT_STATE.md) records the current handoff and open work.
+- The existing GitHub Pages workflow can publish this static site as-is.
 
-The deployment workflow uses the repository's configured default branch instead of a hardcoded branch name. Push to that branch or select it in **Actions → Deploy GitHub Pages → Run workflow**. Verify the URL shown in the successful deployment. The [deployment guide](docs/DEPLOYMENT.md) covers the artifact contents, environment, and troubleshooting.
-
-## Documentation
-
-| File | Use |
-| --- | --- |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Acceptance criteria, focused changes, and review |
-| [SECURITY.md](SECURITY.md) | Private reporting and supported versions |
-| [PROJECT_STATE.md](PROJECT_STATE.md) | Current status, open work, and where to resume |
-| [FEATURE_MATRIX.md](FEATURE_MATRIX.md) | Capabilities and verification status |
-| [EVIDENCE.md](EVIDENCE.md) | Reproducible validation and deployment records |
-| [Deployment](docs/DEPLOYMENT.md) | Pages settings, publishing, and live checks |
-| [GitHub Projects](docs/GITHUB_PROJECTS.md) | Board fields, views, and issue workflow |
-| [Release checklist](.github/RELEASE_CHECKLIST.md) | Checks before and after publication |
-| [MIT license](LICENSE) | License and copyright notice |
+This project retains the original repository’s MIT license and copyright notice.
