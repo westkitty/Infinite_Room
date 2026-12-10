@@ -3,7 +3,24 @@
 Date: 2026-12-09
 Project: **A ROOM CONTAINS INFINITY — Field Edition**
 
-## Validation performed
+## Current pass — baseline and final review
+
+This follow-up began on clean revision `23eff2520b4b950a861ef18776d282f03f15fc18` of `arena/593af4a4-infinite-room`. A fresh 25-dimension baseline was scored from that current game before implementation (UI 13, WOW 13, backend/client-runtime 14, assets 15, UX 14): **69/100, 2.76/4**. Adversarial rescore after the selected portfolio: **72/100, 2.88/4** (UI 14, WOW 15, backend/client-runtime 14, assets 15, UX 14). The three scored improvements are UI responsive/adaptive quality (2→3), WOW meaningful reactivity (2→3), and WOW discovery/surprise (2→3); remaining dimensions stay at their baseline scores. The full baseline and final rationale are in [QUALITY_REVIEW.md](QUALITY_REVIEW.md).
+
+This pass's 72/100 uses the same rubric as its 69/100 baseline. It is **not a numeric comparison** with the earlier 75/100 snapshot below, which used different dimension definitions and lacked a scored baseline before its bundled interventions. No pre-template score is inferred.
+
+Portfolio and evidence:
+
+- **LOOK UP:** the existing six layers now unfold from pigment toward the original study over 1.7 seconds; responsive geometry and Canvas-measured label widths adapt to viewport, with short-portrait control placement; reduced motion resolves all layers immediately. The button state follows the reveal.
+- **Collected curiosities:** each original collectible is hidden by its production renderer after its matching discovery is recorded; it remains in the cabinet/exhibition. Six corresponding Canvas regions changed in same-time before/after raster comparisons.
+- **Render hygiene:** nested-layer geometry/label descriptors are immutable data outside the animation loop; reveal uses a fixed six-item loop and bounded progress.
+- `node --check app.js`, `node --check tests/runtime_smoke.js`, `node tests/runtime_smoke.js`, `python3 -m unittest discover -s tests -v`, and `git diff --check` passed. Python ran 14 tests; 13 passed and the optional YAML parser test skipped because Ruby/Psych is unavailable.
+- Runtime smoke verifies initial/intermediate/complete reveal, button `aria-pressed` and progress label, full-label bounds on desktop, six-label bounds and a 9px CSS minimum at 390×844, 320×568, and short landscape 568×320, reduced-motion immediate completion, and presence/absence of the pigment pickup's Canvas glow before/after collection, in addition to navigation, photo, archive, persistence, return, and visibility flows.
+- `node /tmp/infinite-room-dom/check-game-final.js` completed six-scale traversal, scale scrubbing, two photographs, archive, return, and storage with `errors: []`.
+- Canvas raster harness rendered six authored scenes and five midpoint transitions; LOOK UP states were reviewed at 1600×900 and view-sized 390×844, 320×568, and 768×1024. A crop verified pigment removal and same-time pixel comparisons verified all six source-world collectibles. These are sandbox Canvas stills, not a browser capture, frame-rate benchmark, or physical-device test.
+- **Unverified:** no browser binary is installed. Live CSS overlay composition, actual touch/keyboard behavior, screen-reader announcements, contrast, generated audio output, sustained performance, and deployed Pages behavior still require real-browser/device review.
+
+## Earlier pass validation and score snapshot
 
 From the repository root:
 
@@ -15,7 +32,7 @@ python3 -m unittest discover -s tests -v
 git diff --check
 ```
 
-**Result:** all listed checks pass in the current worktree. The Python suite runs 14 tests: 13 pass, and the optional YAML syntax test is skipped because Ruby/Psych is unavailable. `tests/runtime_smoke.js` runs the shipped IIFE against a dependency-free DOM/Canvas shim. It checks the active relic mark at two scales, anchor hover/click, all six stops, LOOK UP, collection and exhibition descriptions, successful persistence, malformed-save recovery, photography, storage-write failure feedback and exhibition status, return-to-study, and exact render-loop pause/resume scheduling when the document is hidden/visible. This exercises production event paths; it is not a real-browser rendering or assistive-technology test.
+**Earlier-pass result:** all listed checks passed in the worktree at that time. The Python suite ran 14 tests: 13 passed, and the optional YAML syntax test was skipped because Ruby/Psych was unavailable. `tests/runtime_smoke.js` runs the shipped IIFE against a dependency-free DOM/Canvas shim. It checks the active relic mark at two scales, anchor hover/click, all six stops, LOOK UP, collection and exhibition descriptions, successful persistence, malformed-save recovery, photography, storage-write failure feedback and exhibition status, return-to-study, and exact render-loop pause/resume scheduling when the document is hidden/visible. This exercises production event paths; it is not a real-browser rendering or assistive-technology test.
 
 Additional local checks:
 
@@ -25,11 +42,11 @@ Additional local checks:
 - The existing local static preview returned HTTP 200 for both `/` and `/app.js`.
 - A real browser could not be launched: Playwright Chromium lacks `libnspr4.so`, and no system browser is installed. Browser typography/layout, touch behavior, actual audio, screen-reader interaction, sustained performance, and deployed Pages behavior remain unverified.
 
-## 25-dimension scorecard — final snapshot
+## Earlier-pass 25-dimension scorecard — historical final snapshot
 
 Rubric: **0** absent/broken; **1** weak; **2** functional with significant gaps; **3** strong, with bounded known uncertainty; **4** exceptional for this scope. Confidence describes the evidence, not the score. `H` means directly exercised or source-verifiable, `M` means supported but missing a real-browser/device check, and `L` means weak evidence. This is a static browser game, not a service: there is no server/API/database to score or claim as newly implemented. The client-runtime category covers the existing rendering, state, persistence, audio, and validation systems only.
 
-**Baseline limitation:** no 25-dimension scorecard was recorded before the earlier bundled game, UI, runtime, and documentation interventions already present in this worktree. The initial repository commit (`10cc1d1`) is the starter-template commit, not an untouched game baseline, and is deliberately not scored as one. Baseline is therefore **NR (not recorded)** for every dimension and every delta is **N/A**; the final mean below is not an uplift claim. Some finalization work in this continuation also followed that unscored work. I am not fabricating a pre-intervention score from HEAD or retrospective memory.
+**Earlier-pass baseline limitation:** at the time this historical scorecard was written, no 25-dimension score existed before the bundled game/UI/runtime/documentation work. The initial repository commit (`10cc1d1`) is a starter-template commit, not an untouched game baseline. That earlier scorecard therefore records **NR (not recorded)** for every baseline and **N/A** deltas; its final mean below is not an uplift claim. The separate current follow-up in this file and `QUALITY_REVIEW.md` records a new baseline from `23eff252` before its own implementation and an adversarial final score using the same pass-specific rubric.
 
 | # | Area | Dimension | Baseline | Final / confidence | Evidence and remaining limit |
 | ---: | --- | --- | :---: | :---: | --- |
@@ -61,9 +78,9 @@ Rubric: **0** absent/broken; **1** weak; **2** functional with significant gaps;
 
 **Final snapshot:** 75/100 = **3.00/4 average** across these 25 dimensions. It is a current-state assessment only. There is no defensible numeric score delta without the missing pre-intervention baseline.
 
-## Intervention ledger
+## Earlier-pass intervention ledger
 
-This ledger covers the integrated changes in the current worktree, including work that predates this continuation. It does not imply that every row was newly introduced after a measured baseline.
+This ledger covers changes integrated by the historical `23eff252` snapshot. The current follow-up interventions are listed in `QUALITY_REVIEW.md` and the summary at the top of this file.
 
 | Intervention | Integrated change | Evidence | Protected capability / limitation |
 | --- | --- | --- | --- |

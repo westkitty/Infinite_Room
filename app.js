@@ -90,6 +90,16 @@
     },
   ];
 
+  // The nested return path is authored once; frames only animate its reveal and drawing.
+  const LOOK_UP_LAYERS = [
+    { sceneIndex: 5, y: 755, rx: 52, ry: 21, kind: "grain", color: "#8af3e8", label: "PIGMENT GRAIN · 1:63M", compactLabel: "PIGMENT · 1:63M", shortLabel: "PIGMENT 1:63M" },
+    { sceneIndex: 4, y: 655, rx: 66, ry: 27, kind: "crystal", color: "#b9dfff", label: "GLASS ORNAMENT · 1:8.0M", compactLabel: "CRYSTAL · 1:8.0M", shortLabel: "CRYSTAL 1:8.0M" },
+    { sceneIndex: 3, y: 553, rx: 81, ry: 32, kind: "watch", color: "#e4c475", label: "POCKET WATCH · 1:1.2M", compactLabel: "WATCH · 1:1.2M", shortLabel: "WATCH 1:1.2M" },
+    { sceneIndex: 2, y: 449, rx: 99, ry: 37, kind: "fiber", color: "#edb48b", label: "CARPET FIBRES · 1:6,400", compactLabel: "THREAD · 1:6,400", shortLabel: "THREAD 1:6,400" },
+    { sceneIndex: 1, y: 343, rx: 124, ry: 43, kind: "model", color: "#e3b97d", label: "MINIATURE STUDY · 1:32", compactLabel: "MODEL · 1:32", shortLabel: "MODEL 1:32" },
+    { sceneIndex: 0, y: 221, rx: 217, ry: 70, kind: "study", color: "#f2d497", label: "YOUR STUDY · HUMAN SCALE · 1:1", compactLabel: "STUDY · 1:1", shortLabel: "STUDY 1:1" },
+  ];
+
   // Reused drawing data stays outside the animation loop to avoid per-frame allocation churn.
   const MATERIAL_BLEND_MODES = ["soft-light", "soft-light", "multiply", "soft-light", "screen", "screen"];
   const MATERIAL_STRENGTHS = [.30, .28, .18, .26, .20, .22];
@@ -150,6 +160,8 @@
     animation: null,
     lastDirection: 1,
     lookUp: false,
+    lookUpStartedAt: 0,
+    lookUpProgress: 0,
     visited: new Set([0]),
     discovered: new Set(saved.discovered),
     photos: saved.photos,
@@ -170,6 +182,7 @@
     effects: [],
     lastHudIndex: -1,
     lastHudLookUp: null,
+    lastHudLookUpComplete: false,
     lastHudDiscovery: null,
     lastHudReadout: "",
     lastHudRangeText: "",
@@ -333,7 +346,26 @@
     const pixelBudget = mobile ? 2800000 : memory <= 2 ? 2400000 : memory <= 4 ? 5800000 : 8300000;
     const pixelCap = Math.sqrt(pixelBudget / (width * height));
     const dpr = Math.max(.5, Math.min(window.devicePixelRatio || 1, dprCap, pixelCap));
-    state.viewport = { width, height, dpr, fit: Math.max(width / WIDTH, height / HEIGHT), lowQuality: mobile || memory <= 2 || dpr < .95 };
+    const fit = Math.max(width / WIDTH, height / HEIGHT);
+    const lookUpFontScale = Math.max(1, 1 / fit);
+    const lookUpFonts = {
+      compact: `700 ${(9 * lookUpFontScale).toFixed(1)}px system-ui, sans-serif`,
+      full: `700 ${(10 * lookUpFontScale).toFixed(1)}px system-ui, sans-serif`,
+      study: `700 ${(11 * lookUpFontScale).toFixed(1)}px system-ui, sans-serif`,
+    };
+    const previousFont = ctx.font;
+    ctx.font = lookUpFonts.compact;
+    const lookUpLabelWidths = LOOK_UP_LAYERS.map((node) => ({
+      compact: ctx.measureText(node.compactLabel).width,
+      short: ctx.measureText(node.shortLabel).width,
+    }));
+    ctx.font = previousFont;
+    state.viewport = {
+      width, height, dpr, fit,
+      lowQuality: mobile || memory <= 2 || dpr < .95,
+      lookUpFonts,
+      lookUpLabelWidths,
+    };
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     canvas.style.width = `${width}px`;
@@ -456,6 +488,10 @@
     const scene = SCENES[index];
     const indexChanged = index !== state.lastHudIndex;
     const lookChanged = state.lastHudLookUp !== state.lookUp;
+    const lookUpComplete = state.lookUpProgress >= 1;
+    const lookUpCompletionChanged = state.lastHudLookUpComplete !== lookUpComplete;
+    const lookUpMode = state.lookUp && index === 5;
+    if (game.classList.contains("is-looking-up") !== lookUpMode) game.classList.toggle("is-looking-up", lookUpMode);
     const alreadyFound = state.discovered.has(index);
     const discoveryChanged = indexChanged || `${index}:${alreadyFound}` !== state.lastHudDiscovery;
     const inBetween = !exactLevel(state.scale);
@@ -491,6 +527,7 @@
       : scene.caption;
     if (indexChanged || lookChanged) setTextIfChanged(ui.sceneCaption, caption);
     state.lastHudLookUp = state.lookUp;
+    state.lastHudLookUpComplete = lookUpComplete;
 
     const readout = inBetween
       ? `${SCENES[view.from].short} <span>↔</span> ${SCENES[view.to].short}`
@@ -551,8 +588,11 @@
       state.discoveryLayoutDirty = true;
       state.lastHudDiscovery = `${index}:${alreadyFound}`;
     }
-    if (index === 5 && (indexChanged || lookChanged)) {
-      setTextIfChanged(ui.lookUpTitle, state.lookUp ? "YOU FOUND THE ROOM" : "LOOK UP · FIND THE ROOM");
+    if (index === 5 && (indexChanged || lookChanged || lookUpCompletionChanged)) {
+      const lookUpTitle = state.lookUp
+        ? lookUpComplete ? "YOU FOUND THE ROOM" : "FOLLOW THE LIGHT UP"
+        : "LOOK UP · FIND THE ROOM";
+      setTextIfChanged(ui.lookUpTitle, lookUpTitle);
       ui.lookUp.setAttribute("aria-pressed", String(state.lookUp));
     }
     const foundCount = String(state.discovered.size);
@@ -780,8 +820,12 @@
     if (activeView().index !== 5) return;
     state.lookUp = !state.lookUp;
     if (state.lookUp) {
+      state.lookUpStartedAt = performance.now();
+      state.lookUpProgress = state.reduceMotion ? 1 : 0;
       showToast("The room is still here, around every layer.", 3600);
       playChime(480, .55, .03);
+    } else {
+      state.lookUpProgress = 0;
     }
   }
 
@@ -857,6 +901,11 @@
   function update(now) {
     const delta = Math.min(50, Math.max(0, now - (state.lastFrame || now)));
     state.lastFrame = now;
+    if (state.lookUp && activeView().index === 5) {
+      state.lookUpProgress = state.reduceMotion ? 1 : clamp((now - state.lookUpStartedAt) / 1700, 0, 1);
+    } else {
+      state.lookUpProgress = 0;
+    }
     updateInteractionEffects(delta);
     if (state.animation) {
       const animation = state.animation;
@@ -1202,7 +1251,7 @@
     drawDeskDetails(time);
     drawMiniatureHouse(615, 334, 1.02, time);
     drawCurioCabinet(1113, 444, 213, 99, state.discovered);
-    drawStudyCollectible(470, 533, time);
+    if (!state.discovered.has(0)) drawStudyCollectible(470, 533, time);
     drawStudyMoths(time);
     drawStudyDust(time);
   }
@@ -1594,7 +1643,7 @@
     drawModelSquare(time);
     drawTownPeople(time);
     drawStreetLamp(1110, 552, time);
-    drawTownCollectible(1192, 583, time);
+    if (!state.discovered.has(1)) drawTownCollectible(1192, 583, time);
     // A thin wooden model edge grounds the tiny town.
     path([[0, 795], [1600, 786], [1600, 900], [0, 900]], gradient(0, 790, 0, 900, [[0, "rgba(96,63,42,.45)"], [.14, "#6f4933"], [.37, "#a27647"], [.48, "#4e382c"], [1, "#272724"]]));
     line(0, 801, WIDTH, 792, "rgba(235,194,128,.58)", 2);
@@ -1798,7 +1847,7 @@
     // The pocket watch lies half-buried in the fibres, a brass moon on the horizon.
     drawBuriedWatch(800, 453, time);
     drawMoth(1270 + Math.sin(time * .5) * 18, 365 + Math.cos(time * .6) * 22, 1.2, time, "#d7bd92");
-    drawCarpetCollectible(1181, 463, time);
+    if (!state.discovered.has(2)) drawCarpetCollectible(1181, 463, time);
     drawFiberSeeds(time);
   }
 
@@ -1923,7 +1972,7 @@
     drawEscapement(800, 455, time);
     drawWatchCity(time);
     drawWatchResidents(time);
-    drawWatchCollectible(1190, 651, time);
+    if (!state.discovered.has(3)) drawWatchCollectible(1190, 651, time);
     // Glass reflections crawl almost imperceptibly across the polished rim.
     ctx.save(); ctx.globalAlpha *= .11;
     const reflectionDrift = time * .024;
@@ -2079,7 +2128,7 @@
     }
     drawCrystalMoths(time);
     drawPigmentSeed(800, 454, time);
-    drawCrystalCollectible(1190, 615, time);
+    if (!state.discovered.has(4)) drawCrystalCollectible(1190, 615, time);
   }
 
   function drawCrystal(x, baseY, width, height, color, highlight, rotation, alpha) {
@@ -2166,7 +2215,7 @@
     }
     drawPigmentSeed(800, 468, time);
     drawCellsDrifting(time);
-    drawPigmentCollectible(1190, 710, time);
+    if (!state.discovered.has(5)) drawPigmentCollectible(1190, 710, time);
     drawGrainFragments(time);
     if (!state.lookUp) {
       // A distant aperture hints at a route back to the room.
@@ -2238,51 +2287,137 @@
     }
   }
 
+  function lookUpY(y, verticalScale) {
+    return 450 + (y - 450) * verticalScale;
+  }
+
   function drawUpwardStack(time) {
+    const fit = Math.max(.01, state.viewport.fit || 1);
+    const viewportWidth = state.viewport.width || WIDTH;
+    const viewportHeight = state.viewport.height || HEIGHT;
+    const visibleWidth = Math.max(1, viewportWidth / fit);
+    const visibleHeight = viewportHeight / fit;
+    const shortScreen = viewportHeight < 650;
+    const shortPortrait = viewportWidth < 600 && shortScreen && viewportWidth < viewportHeight;
+    const compact = visibleWidth < 980 || shortScreen;
+    const horizontalScale = clamp((visibleWidth - 48) / 700, .44, 1);
+    const compactVerticalScale = Math.min(.62, clamp((visibleHeight - 80) / 620, .42, 1));
+    const verticalScale = shortPortrait ? .53 : compact ? compactVerticalScale : 1;
+    const verticalOffset = shortPortrait ? 30 / fit : shortScreen ? 14 / fit : 0;
+    const labelFonts = state.viewport.lookUpFonts;
+    const centerX = WIDTH / 2 + clamp((visibleWidth - 620) * .18, 0, 163) + (shortPortrait ? 14 / fit : 0);
+    const visibleLeft = (WIDTH - visibleWidth) / 2;
+    const revealProgress = state.reduceMotion ? 1 : clamp(state.lookUpProgress, 0, 1);
+    const bottomY = lookUpY(755, verticalScale);
+
     ctx.save();
-    // A subtle darkening gives the nested perspective its own authored stage.
-    ctx.fillStyle = "rgba(4,9,18,.3)"; ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    const centerX = 963;
-    const nodes = [
-      { y: 755, rx: 52, ry: 21, kind: "grain", color: "#8af3e8", label: "PIGMENT GRAIN" },
-      { y: 655, rx: 66, ry: 27, kind: "crystal", color: "#b9dfff", label: "GLASS ORNAMENT" },
-      { y: 553, rx: 81, ry: 32, kind: "watch", color: "#e4c475", label: "POCKET WATCH" },
-      { y: 449, rx: 99, ry: 37, kind: "fiber", color: "#edb48b", label: "CARPET FIBRES" },
-      { y: 343, rx: 124, ry: 43, kind: "model", color: "#e3b97d", label: "MINIATURE STUDY" },
-      { y: 221, rx: 217, ry: 70, kind: "study", color: "#f2d497", label: "YOUR STUDY · HUMAN SCALE" },
-    ];
-    const aperture = ctx.createRadialGradient(centerX, 230, 10, centerX, 405, 530);
-    aperture.addColorStop(0, "rgba(173,237,221,.12)"); aperture.addColorStop(.4, "rgba(81,151,180,.08)"); aperture.addColorStop(1, "rgba(37,48,97,0)");
-    ctx.fillStyle = aperture; ctx.fillRect(centerX - 380, 80, 760, 790);
-    // Perspective rails draw the eye through the entire nested chain.
-    ctx.beginPath(); ctx.moveTo(centerX - 318, 874); ctx.bezierCurveTo(centerX - 172, 590, centerX - 155, 314, centerX - 240, 152); ctx.strokeStyle = "rgba(139,224,223,.22)"; ctx.lineWidth = 1.2; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(centerX + 318, 874); ctx.bezierCurveTo(centerX + 172, 590, centerX + 155, 314, centerX + 240, 152); ctx.strokeStyle = "rgba(139,224,223,.22)"; ctx.lineWidth = 1.2; ctx.stroke();
-    ctx.save(); ctx.setLineDash([4, 9]);
-    ctx.beginPath(); ctx.moveTo(centerX, 811); ctx.bezierCurveTo(centerX + 22, 560, centerX - 18, 356, centerX, 140); ctx.strokeStyle = "rgba(185,246,234,.25)"; ctx.lineWidth = 1; ctx.stroke();
+    // A quiet, ink-dark stage separates the return path from the pigment sky.
+    ctx.fillStyle = `rgba(4,9,18,${.27 + revealProgress * .04})`;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.save();
+    ctx.translate(0, verticalOffset);
+    const aperture = ctx.createRadialGradient(centerX, lookUpY(230, verticalScale), 10, centerX, lookUpY(405, verticalScale), 530 * verticalScale);
+    aperture.addColorStop(0, "rgba(173,237,221,.12)");
+    aperture.addColorStop(.4, "rgba(81,151,180,.08)");
+    aperture.addColorStop(1, "rgba(37,48,97,0)");
+    ctx.fillStyle = aperture;
+    ctx.fillRect(centerX - 380 * horizontalScale, lookUpY(80, verticalScale), 760 * horizontalScale, lookUpY(870, verticalScale) - lookUpY(80, verticalScale));
+
+    // Hairline perspective rails converge from the pigment grain toward the room.
+    ctx.strokeStyle = `rgba(139,224,223,${.05 + revealProgress * .15})`;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(centerX - 318 * horizontalScale, lookUpY(compact ? 755 : 874, verticalScale));
+    ctx.bezierCurveTo(centerX - 172 * horizontalScale, lookUpY(590, verticalScale), centerX - 155 * horizontalScale, lookUpY(314, verticalScale), centerX - 240 * horizontalScale, lookUpY(152, verticalScale));
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(centerX + 318 * horizontalScale, lookUpY(compact ? 755 : 874, verticalScale));
+    ctx.bezierCurveTo(centerX + 172 * horizontalScale, lookUpY(590, verticalScale), centerX + 155 * horizontalScale, lookUpY(314, verticalScale), centerX + 240 * horizontalScale, lookUpY(152, verticalScale));
+    ctx.stroke();
+    ctx.save();
+    ctx.globalAlpha *= .08 + revealProgress * .13;
+    ctx.setLineDash([4, 9]);
+    ctx.beginPath();
+    ctx.moveTo(centerX, lookUpY(compact ? 755 : 811, verticalScale));
+    ctx.bezierCurveTo(centerX + 22 * horizontalScale, lookUpY(560, verticalScale), centerX - 18 * horizontalScale, lookUpY(356, verticalScale), centerX, lookUpY(140, verticalScale));
+    ctx.strokeStyle = "rgba(185,246,234,.72)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
     ctx.restore();
-    nodes.forEach((node, index) => {
-      const pulse = 1 + .025 * Math.sin(time * 1.2 + index);
-      ctx.save(); ctx.translate(centerX, node.y); ctx.scale(pulse, pulse);
-      glow(0, 0, node.rx * 1.8, `rgba(${node.kind === "study" ? "244,206,135" : "116,229,224"},ALPHA)`, .13);
-      ctx.beginPath(); ctx.ellipse(0, 0, node.rx + 7, node.ry + 5, 0, 0, Math.PI * 2); ctx.strokeStyle = `rgba(224,245,223,${.38 + .16 * Math.sin(time + index)})`; ctx.lineWidth = 1.4; ctx.stroke();
-      ctx.beginPath(); ctx.ellipse(0, 0, node.rx, node.ry, 0, 0, Math.PI * 2); ctx.fillStyle = radial(-node.rx * .2, -node.ry * .4, 1, node.rx * 1.5, [[0, "rgba(216,249,222,.25)"], [.5, "rgba(60,116,137,.53)"], [1, "rgba(12,21,34,.86)"]]); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(0, 0, node.rx, node.ry, 0, 0, Math.PI * 2); ctx.strokeStyle = node.color; ctx.globalAlpha = .73; ctx.lineWidth = 2; ctx.stroke(); ctx.globalAlpha = 1;
+
+    // One small point of light climbs the same route, so the reveal has a cause.
+    const lightY = lookUpY(755 - 534 * revealProgress, verticalScale);
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    ctx.globalAlpha *= revealProgress;
+    ctx.beginPath();
+    ctx.moveTo(centerX, bottomY);
+    ctx.lineTo(centerX, lightY);
+    ctx.strokeStyle = "rgba(185,246,234,.48)";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    if (revealProgress > 0 && revealProgress < 1 && !state.reduceMotion) {
+      const lightX = centerX + Math.sin(time * 2.1) * 5 * horizontalScale;
+      glow(lightX, lightY, 25 * horizontalScale, "rgba(138,243,232,ALPHA)", .22);
+      circle(lightX, lightY, 2.4, "rgba(230,255,240,.92)");
+      circle(lightX - 5 * horizontalScale, lightY + 12 * verticalScale, 1.2, "rgba(170,244,232,.7)");
+    }
+    ctx.restore();
+
+    // Reveal from the pigment upward, one familiar object at a time.
+    for (let index = 0; index < LOOK_UP_LAYERS.length; index += 1) {
+      const node = LOOK_UP_LAYERS[index];
+      const reveal = smoothstep((revealProgress - index * .13) / .33);
+      if (reveal <= 0) continue;
+      const nodeY = lookUpY(node.y, verticalScale);
+      const pulse = state.reduceMotion ? 1 : 1 + .025 * Math.sin(time * 1.2 + index);
+      ctx.save();
+      ctx.globalAlpha *= reveal;
+      ctx.translate(centerX, nodeY);
+      ctx.scale(horizontalScale, verticalScale);
+      ctx.scale(pulse, pulse);
+      glow(0, 0, node.rx * 1.8, `rgba(${node.sceneIndex === 0 ? "244,206,135" : "116,229,224"},ALPHA)`, .13);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, node.rx + 7, node.ry + 5, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(224,245,223,${state.reduceMotion ? .48 : .38 + .16 * Math.sin(time + index)})`;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(0, 0, node.rx, node.ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = radial(-node.rx * .2, -node.ry * .4, 1, node.rx * 1.5, [[0, "rgba(216,249,222,.25)"], [.5, "rgba(60,116,137,.53)"], [1, "rgba(12,21,34,.86)"]]);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(0, 0, node.rx, node.ry, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = node.color;
+      ctx.globalAlpha *= .73;
+      ctx.lineWidth = 2;
+      ctx.stroke();
       if (node.kind === "study") drawStudyWindowInStack(node.rx, node.ry, time);
       else drawStackSymbol(node.kind, node.rx, node.ry, time, index);
       ctx.restore();
-      const labelX = centerX + node.rx + 22;
-      const labelY = node.y + 3;
-      ctx.save(); ctx.globalAlpha = .53 + .2 * Math.sin(time * .7 + index);
-      line(centerX + node.rx + 6, node.y, labelX - 7, node.y, node.color, .8);
-      label(node.label, labelX, labelY, index === 5 ? "700 9px system-ui, sans-serif" : "700 8px system-ui, sans-serif", index === 5 ? "#f2d797" : "rgba(224,241,229,.78)", "left");
+
+      const labelX = compact
+        ? centerX - node.rx * horizontalScale - 24
+        : centerX + node.rx * horizontalScale + 24;
+      const labelText = shortPortrait ? node.shortLabel : node.compactLabel;
+      const labelWidth = state.viewport.lookUpLabelWidths[index][shortPortrait ? "short" : "compact"] * fit;
+      const availableLabelWidth = Math.max(0, (labelX - visibleLeft) * fit - 8);
+      const labelHorizontalScale = clamp(availableLabelWidth / labelWidth, .42, 1);
+      const labelY = nodeY + 4;
+      ctx.save();
+      ctx.globalAlpha *= reveal * .84;
+      if (compact) {
+        ctx.translate(labelX, labelY);
+        ctx.scale(labelHorizontalScale, 1);
+        line(6, -4, centerX - node.rx * horizontalScale - labelX - 6, -4, node.color, .8);
+        label(labelText, 0, 0, labelFonts.compact, "rgba(235,245,232,.94)", "right");
+      } else {
+        line(centerX + node.rx * horizontalScale + 6, nodeY, labelX - 8, nodeY, node.color, .8);
+        label(node.label, labelX, labelY, index === 5 ? labelFonts.study : labelFonts.full, index === 5 ? "#f2d797" : "rgba(224,241,229,.94)");
+      }
       ctx.restore();
-    });
-    // Light climbs upward from the player's grain and spills into the study.
-    for (let i = 0; i < 8; i += 1) {
-      const x = centerX + Math.sin(time * .7 + i * .9) * (20 + i * 11);
-      const y = 710 - (time * 42 + i * 97) % 570;
-      circle(x, y, 1.4 + (i % 3) * .5, `rgba(190,255,235,${.42 + .15 * Math.sin(time + i)})`);
     }
+    ctx.restore();
     ctx.restore();
   }
 
@@ -2305,7 +2440,7 @@
     path([[-18, h / 2 - 19], [0, h / 2 - 37], [18, h / 2 - 19], [18, h / 2 - 13], [-18, h / 2 - 13]], "#9d6243", "#e0ba79", 1);
     path([[-21, h / 2 - 19], [0, h / 2 - 40], [21, h / 2 - 19]], "#52342b", "#e6c184", 1);
     line(0, h / 2 - 18, 0, h / 2 - 13, "#e7cc8e", 2);
-    ctx.save(); ctx.globalAlpha = .22; ellipse(0, 0, rx * .92, ry * .9, "rgba(250,225,165,.17)"); ctx.restore();
+    ctx.save(); ctx.globalAlpha *= .22; ellipse(0, 0, rx * .92, ry * .9, "rgba(250,225,165,.17)"); ctx.restore();
   }
 
   function drawStackSymbol(kind, rx, ry, time, index) {
@@ -2555,6 +2690,7 @@
   const handleMotionPreference = (event) => {
     state.reduceMotion = event.matches;
     if (state.reduceMotion) {
+      if (state.lookUp) state.lookUpProgress = 1;
       state.effects.length = 0;
       ui.sceneIntro.classList.remove("is-entering");
       window.clearTimeout(state.sceneIntroTimer);

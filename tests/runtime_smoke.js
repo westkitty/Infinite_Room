@@ -12,15 +12,53 @@ let clock = 1000;
 let nextFrameId = 0;
 let nextTimerId = 0;
 const frames = new Map();
+const drawnText = [];
+const gradientCalls = [];
 const noop = () => {};
 const gradient = { addColorStop: noop };
+let canvasTransform = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+const transformStack = [];
+function multiplyTransform(a, b, c, d, e, f) {
+  const current = canvasTransform;
+  canvasTransform = {
+    a: current.a * a + current.c * b,
+    b: current.b * a + current.d * b,
+    c: current.a * c + current.c * d,
+    d: current.b * c + current.d * d,
+    e: current.a * e + current.c * f + current.e,
+    f: current.b * e + current.d * f + current.f,
+  };
+}
+const mockTextWidth = (text, font) => {
+  const fontSize = Number.parseFloat(String(font || "10px").match(/([\d.]+)px/)?.[1] || "10");
+  return String(text).length * fontSize * .58;
+};
 const context2d = new Proxy({
   globalAlpha: 1,
   createLinearGradient: () => gradient,
-  createRadialGradient: () => gradient,
+  createRadialGradient: (...args) => { gradientCalls.push(args); return gradient; },
   createPattern: () => ({}),
 }, {
   get(target, key) {
+    if (key === "save") return () => transformStack.push({ ...canvasTransform });
+    if (key === "restore") return () => { canvasTransform = transformStack.pop() || canvasTransform; };
+    if (key === "setTransform") return (...args) => {
+      if (args.length === 1 && args[0] && typeof args[0] === "object") canvasTransform = { ...args[0] };
+      else canvasTransform = { a: args[0], b: args[1], c: args[2], d: args[3], e: args[4], f: args[5] };
+    };
+    if (key === "translate") return (x, y) => multiplyTransform(1, 0, 0, 1, x, y);
+    if (key === "scale") return (x, y = x) => multiplyTransform(x, 0, 0, y, 0, 0);
+    if (key === "rotate") return (angle) => multiplyTransform(Math.cos(angle), Math.sin(angle), -Math.sin(angle), Math.cos(angle), 0, 0);
+    if (key === "transform") return (...args) => multiplyTransform(...args);
+    if (key === "measureText") return (text) => ({ width: mockTextWidth(text, target.font) });
+    if (key === "fillText") return (text, x, y) => {
+      const { a, b, c, d, e, f } = canvasTransform;
+      drawnText.push({
+        text: String(text), x: a * x + c * y + e, y: b * x + d * y + f,
+        align: target.textAlign, font: target.font, textWidth: mockTextWidth(text, target.font),
+        scaleX: Math.hypot(a, c), scaleY: Math.hypot(b, d),
+      });
+    };
     if (key in target) return target[key];
     return noop;
   },
@@ -180,6 +218,17 @@ const document = {
   createElementNS(_namespace, tagName) { return new FakeElement(tagName); },
 };
 
+const motionQuery = {
+  matches: false,
+  listeners: [],
+  addEventListener(_type, listener) { this.listeners.push(listener); },
+  addListener(listener) { this.listeners.push(listener); },
+  setMatches(matches) {
+    this.matches = matches;
+    this.listeners.forEach((listener) => listener({ matches }));
+  },
+};
+
 const window = {
   innerWidth: 1600,
   innerHeight: 900,
@@ -195,7 +244,7 @@ const window = {
   dispatchEvent(event) {
     for (const listener of windowListeners.get(event.type) || []) listener(event);
   },
-  matchMedia() { return { matches: false, addEventListener: noop, addListener: noop }; },
+  matchMedia() { return motionQuery; },
   setTimeout() { return ++nextTimerId; },
   clearTimeout: noop,
   requestAnimationFrame(callback) {
@@ -263,14 +312,104 @@ for (let level = 2; level < expectedTitles.length; level += 1) {
   goTo(level);
   assert.equal(byId("scene-title").textContent, expectedTitles[level]);
 }
+gradientCalls.length = 0;
+pump();
+assert.equal(gradientCalls.some(([x, y, inner, _x2, _y2, radius]) => x === 1190 && y === 710 && inner === 0 && radius === 49), true, "an undiscovered pigment star should still be drawn in its world");
 
+const fullStackLabels = new Set([
+  "PIGMENT GRAIN · 1:63M", "GLASS ORNAMENT · 1:8.0M", "POCKET WATCH · 1:1.2M",
+  "CARPET FIBRES · 1:6,400", "MINIATURE STUDY · 1:32", "YOUR STUDY · HUMAN SCALE · 1:1",
+]);
+const compactStackLabels = new Set([
+  "PIGMENT · 1:63M", "CRYSTAL · 1:8.0M", "WATCH · 1:1.2M",
+  "THREAD · 1:6,400", "MODEL · 1:32", "STUDY · 1:1",
+]);
+const shortStackLabels = new Set([
+  "PIGMENT 1:63M", "CRYSTAL 1:8.0M", "WATCH 1:1.2M",
+  "THREAD 1:6,400", "MODEL 1:32", "STUDY 1:1",
+]);
+const stackLabelsSeen = (labels) => new Set(drawnText.map(({ text }) => text).filter((text) => labels.has(text)));
+
+drawnText.length = 0;
+byId("look-up-button").click();
+pump(16);
+assert.match(byId("scene-caption").textContent, /study is still around every layer/i);
+assert.equal(byId("look-up-button").getAttribute("aria-pressed"), "true");
+assert.equal(byId("game").classList.contains("is-looking-up"), true, "the signature composition should expose its responsive presentation state");
+assert.equal(selectors.get("#look-up-button strong").textContent, "FOLLOW THE LIGHT UP");
+assert.deepEqual([...stackLabelsSeen(fullStackLabels)], ["PIGMENT GRAIN · 1:63M"], "LOOK UP should begin at the pigment layer, not reveal the whole stack at once");
+pump(800);
+const intermediateStack = [...stackLabelsSeen(fullStackLabels)];
+assert.ok(intermediateStack.length > 1 && intermediateStack.length < 6, "the return path should unfold in stages");
+assert.deepEqual(intermediateStack, [...fullStackLabels].slice(0, intermediateStack.length), "the reveal should progress in order from pigment toward the study");
+pump(1100);
+assert.deepEqual([...stackLabelsSeen(fullStackLabels)], [...fullStackLabels], "the complete six-scale chain should resolve in order");
+assert.equal(selectors.get("#look-up-button strong").textContent, "YOU FOUND THE ROOM");
+const fullLabels = drawnText.filter(({ text }) => fullStackLabels.has(text));
+assert.ok(labelsFitViewport(fullLabels, 1600, 900, 80, 820), `desktop labels should remain in bounds at their authored sizes: ${JSON.stringify(fullLabels)}`);
+
+// The six layers and their scale labels must remain inside a narrow portrait viewport.
+drawnText.length = 0;
+window.innerWidth = 390;
+window.innerHeight = 844;
+window.dispatchEvent({ type: "resize" });
+pump();
+assert.equal(stackLabelsSeen(compactStackLabels).size, 6, "portrait LOOK UP should keep all six concise scale labels");
+function labelsFitViewport(labels, width, height, minY, maxY) {
+  return labels.every(({ x, y, align, font, textWidth, scaleX, scaleY }) => {
+    const fontSize = Number.parseFloat(font.match(/([\d.]+)px/)[1]);
+    const cssFontSize = fontSize * scaleY;
+    const renderedWidth = textWidth * scaleX;
+    const textLeft = align === "right" ? x - renderedWidth : x;
+    const textRight = align === "right" ? x : x + renderedWidth;
+    return textLeft >= 8 && textRight <= width - 8 && y >= minY && y <= maxY
+      && ["left", "right"].includes(align) && cssFontSize >= 8.9;
+  });
+}
+const portraitLabels = drawnText.filter(({ text }) => compactStackLabels.has(text));
+assert.ok(labelsFitViewport(portraitLabels, 390, 844, 200, 700), `portrait labels should remain right-aligned, in bounds, and at least 9 CSS pixels high: ${JSON.stringify(portraitLabels)}`);
+
+// A short phone gets a tighter vertical stack so it clears the moved LOOK UP control and scale dock.
+drawnText.length = 0;
+window.innerWidth = 320;
+window.innerHeight = 568;
+window.dispatchEvent({ type: "resize" });
+pump();
+assert.equal(stackLabelsSeen(shortStackLabels).size, 6, "short portrait should still show all six concise scales");
+const shortLabels = drawnText.filter(({ text }) => shortStackLabels.has(text));
+assert.ok(labelsFitViewport(shortLabels, 320, 568, 150, 500), `short portrait labels should remain in bounds, readable, and off the screen edge: ${JSON.stringify(shortLabels)}`);
+
+// The compressed layout also needs to keep the chain readable on short landscape screens.
+drawnText.length = 0;
+window.innerWidth = 568;
+window.innerHeight = 320;
+window.dispatchEvent({ type: "resize" });
+pump();
+assert.equal(stackLabelsSeen(compactStackLabels).size, 6, "short landscape should retain all six scale labels");
+const landscapeLabels = drawnText.filter(({ text }) => compactStackLabels.has(text));
+assert.ok(labelsFitViewport(landscapeLabels, 568, 320, 60, 290), `short landscape labels should remain within the compressed viewport: ${JSON.stringify(landscapeLabels)}`);
+
+// Reduced motion skips the staged reveal rather than leaving the player mid-transition.
+drawnText.length = 0;
+window.innerWidth = 320;
+window.innerHeight = 568;
+window.dispatchEvent({ type: "resize" });
+pump();
+motionQuery.setMatches(true);
 byId("look-up-button").click();
 pump();
-assert.match(byId("scene-caption").textContent, /study is still around every layer/i);
+assert.equal(byId("game").classList.contains("is-looking-up"), false);
+byId("look-up-button").click();
+pump();
+assert.equal(stackLabelsSeen(shortStackLabels).size, 6, "reduced motion should show the complete stack immediately");
+assert.equal(selectors.get("#look-up-button strong").textContent, "YOU FOUND THE ROOM");
 byId("discovery-button").click();
 assert.match(byId("toast").textContent, /carried back to the study/i);
 const savedSession = JSON.parse(storage.getItem("room-contains-infinity-field-edition-v1"));
 assert.equal(savedSession.discovered.includes(5), true, "collected curiosities should persist");
+gradientCalls.length = 0;
+pump();
+assert.equal(gradientCalls.some(([x, y, inner, _x2, _y2, radius]) => x === 1190 && y === 710 && inner === 0 && radius === 49), false, "the collected pigment star should leave its original world");
 byId("camera-button").click();
 assert.equal(byId("photo-count").textContent, "1 / 8");
 assert.equal(JSON.parse(storage.getItem("room-contains-infinity-field-edition-v1")).photos.length, 1, "field photographs should persist");
@@ -311,4 +450,4 @@ storage.values.set("room-contains-infinity-field-edition-v1", "null");
 assert.doesNotThrow(() => vm.runInNewContext(source, sandbox, { filename: "app.js:invalid-save" }));
 assert.equal(byId("archive-storage-status").textContent, "SAVE STATUS APPEARS AFTER YOUR FIRST FIND");
 
-console.log("Runtime smoke passed: six scales, anchor hover/click, upward view, collection/archive, photography, storage failure messaging, return, and visibility lifecycle.");
+console.log("Runtime smoke passed: six scales, anchor hover/click, staged and responsive LOOK UP, reduced-motion completion, collected-world state, archive/photos, storage feedback, return, and visibility lifecycle.");

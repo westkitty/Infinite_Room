@@ -14,7 +14,7 @@ VALIDATE = ".github/workflows/validate.yml"
 ISSUES = ".github/ISSUE_TEMPLATE"
 REQUIRED_FILES = (
     "README.md", "CONTRIBUTING.md", "SECURITY.md", "PROJECT_STATE.md",
-    "FEATURE_MATRIX.md", "EVIDENCE.md", "LICENSE", ".gitignore", ".nojekyll",
+    "FEATURE_MATRIX.md", "EVIDENCE.md", "QUALITY_REVIEW.md", "LICENSE", ".gitignore", ".nojekyll",
     "index.html", "styles.css", "app.js", PAGES, VALIDATE,
     ".github/PULL_REQUEST_TEMPLATE.md", ".github/RELEASE_CHECKLIST.md",
     f"{ISSUES}/config.yml", f"{ISSUES}/bug.yml", f"{ISSUES}/feature.yml",
@@ -121,7 +121,11 @@ class ExplorationGameTests(unittest.TestCase):
         for marker in (
             "entry: { x: 800, y: 452 }, exit: { x: 800, y: 452 }",
             "function drawSceneAt", "function drawTransitionLens", "smoothstep((p - 0.24) / 0.52)",
-            "function drawUpwardStack", "state.lookUp", "requestScale(0)",
+            "const LOOK_UP_LAYERS", "function lookUpY", "function drawUpwardStack",
+            "smoothstep((revealProgress - index * .13) / .33)", "node.compactLabel",
+            "shortLabel: \"STUDY 1:1\"", "lookUpFontScale", "lookUpLabelWidths",
+            "ctx.measureText(node.shortLabel)", "state.viewport.lookUpLabelWidths[index]",
+            "FOLLOW THE LIGHT UP", "state.lookUpProgress", "state.lookUp", "requestScale(0)",
         ):
             with self.subTest(marker=marker):
                 self.assertIn(marker, source)
@@ -166,6 +170,8 @@ class ExplorationGameTests(unittest.TestCase):
         self.assertIn(".scale-stop:active .stop-dot", style_source)
         self.assertIn("@media (hover: none) and (pointer: coarse)", style_source)
         self.assertIn("@media (max-height: 520px)", style_source)
+        self.assertIn("@media (max-width: 600px) and (max-height: 650px) and (orientation: portrait)", style_source)
+        self.assertIn(".game-shell.is-looking-up .look-up-button", style_source)
         self.assertIn(".game-shell { min-height: 0; }", style_source)
         self.assertIn("safe-area-inset-top", style_source)
         self.assertIn("@media (prefers-reduced-motion: reduce)", style_source)
@@ -188,6 +194,17 @@ class ExplorationGameTests(unittest.TestCase):
             with self.subTest(marker=marker):
                 self.assertIn(marker, source)
         self.assertEqual(source.count("curiosity: { name:"), 6)
+        collectible_guards = (
+            r"if \(!state\.discovered\.has\(0\)\) drawStudyCollectible\(",
+            r"if \(!state\.discovered\.has\(1\)\) drawTownCollectible\(",
+            r"if \(!state\.discovered\.has\(2\)\) drawCarpetCollectible\(",
+            r"if \(!state\.discovered\.has\(3\)\) drawWatchCollectible\(",
+            r"if \(!state\.discovered\.has\(4\)\) drawCrystalCollectible\(",
+            r"if \(!state\.discovered\.has\(5\)\) drawPigmentCollectible\(",
+        )
+        for guard in collectible_guards:
+            with self.subTest(guard=guard):
+                self.assertRegex(source, guard)
 
     def test_runtime_smoke_exercises_shipped_application_paths(self):
         node = shutil.which("node")
