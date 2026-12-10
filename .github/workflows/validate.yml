@@ -1,4 +1,4 @@
-name: Validate template
+name: Validate game
 
 'on': [push, pull_request]
 
@@ -12,5 +12,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Run validation tests
-        run: python3 -m unittest discover -s tests -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check runtime and run validation tests
+        run: |
+          node --check app.js
+          node --check tests/runtime_smoke.js
+          node tests/runtime_smoke.js
+          python3 -m unittest discover -s tests -v
